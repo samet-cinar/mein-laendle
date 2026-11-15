@@ -1,0 +1,8 @@
+name = "meinlaendle"
+pages_build_output_dir = "public"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "meinlaendle"
+database_id = "812c2ab0-7cf8-45d2-8e7f-b3df9824cbb8"

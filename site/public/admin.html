@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Mein Ländle – Verwaltung</title>
+<style>
+:root{--ink:#14161a;--mut:#6f6b65;--line:#e7e3dd;--bg:#fbfaf8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;padding:24px 16px;max-width:980px;margin:0 auto}
+h1{font-size:22px;margin-bottom:4px}
+p.s{color:var(--mut);margin-bottom:18px}
+.login{display:flex;gap:8px;margin-bottom:18px}
+input{flex:1;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+button{font:inherit;font-weight:600;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.del{color:#a12318}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button.on{background:var(--ink);color:#fff}
+.it{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:10px}
+.it.hid{opacity:.65;border-style:dashed}
+.it h3{font-size:14px;margin-bottom:3px}
+.meta{font-size:12px;color:var(--mut)}
+.acts{display:flex;gap:6px;align-items:start}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:#fdecea;color:#a12318;margin-left:6px}
+#msg{color:var(--mut);margin:10px 0}
+</style>
+</head>
+<body>
+<h1>Mein Ländle – Verwaltung</h1>
+<p class="s">Nur für dich. Gemeldete Einträge bleiben sichtbar, bis du sie hier prüfst – dann löschen, ausblenden oder in Ordnung lassen.</p>
+<div class="login"><input id="key" type="password" placeholder="Admin-Schlüssel"><button class="pri" id="go">Anmelden</button></div>
+<div class="tabs"><button data-f="rep" class="on">Gemeldet</button><button data-f="all">Alle</button><button data-f="hid">Ausgeblendet</button></div>
+<div id="msg"></div>
+<div id="list"></div>
+<script>
+let KEYV='';try{KEYV=sessionStorage.getItem('mlk')||''}catch(e){}
+let items=[],f='rep';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+async function call(method,body){const r=await fetch('/api/admin',{method,headers:{'content-type':'application/json','x-admin-key':KEYV},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Fehler');return d}
+async function load(){if(!KEYV){$('#msg').textContent='Bitte Schlüssel eingeben.';return}try{items=(await call('GET')).items;$('#msg').textContent=items.length+' Einträge';render()}catch(e){$('#msg').textContent=e.message}}
+function render(){const l=[...items].sort((a,b)=>b.reports-a.reports).filter(o=>f==='all'||(f==='hid'&&o.hidden)||(f==='rep'&&o.reports>0));$('#list').innerHTML=l.map(o=>`<div class="it ${o.hidden?'hid':''}"><div><h3>${esc(o.t)}${o.reports?`<span class="badge">${o.reports}× gemeldet</span>`:''}${o.hidden?'<span class="badge">ausgeblendet</span>':''}</h3><div class="meta">${esc(o.g||'')} · ${esc(o.c)} · ${new Date(o.ts).toLocaleString('de-AT')} · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}" target="_blank" rel="noopener">Ort</a></div>${o.x?`<div class="meta" style="margin-top:4px;color:#333">${esc(o.x)}</div>`:''}</div><div class="acts">${o.hidden?`<button data-a="show" data-id="${o.id}">Einblenden</button>`:`<button data-a="hide" data-id="${o.id}">Ausblenden</button>`}${o.reports&&!o.hidden?`<button data-a="show" data-id="${o.id}">In Ordnung</button>`:''}<button class="del" data-a="delete" data-id="${o.id}">Löschen</button></div></div>`).join('')||'<p class="meta">Nichts da.</p>'}
+$('#list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;b.disabled=true;try{await call('POST',{id:+b.dataset.id,action:b.dataset.a});await load()}catch(err){$('#msg').textContent=err.message;b.disabled=false}};
+$('#go').onclick=()=>{KEYV=$('#key').value.trim();try{sessionStorage.setItem('mlk',KEYV)}catch(e){}load()};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{f=b.dataset.f;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));render()});
+load();
+</script>
+</body>
+</html>
